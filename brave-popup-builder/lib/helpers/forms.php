@@ -24,7 +24,6 @@ function bravepop_form_submission(){
    $elementID = sanitize_text_field(wp_unslash($_POST['formID']));
    $newsletterCookieConditions = isset($_POST['cookieConditions']) ? json_decode(stripslashes($_POST['cookieConditions'])) : false;
    $formData = json_decode(stripslashes($_POST['formData']));
-   $userQuizData = isset($_POST['quizData']) ? json_decode(stripslashes($_POST['quizData'])) : new stdClass();
    //error_log('popupDevice: '. wp_json_encode($userDevice));
    //Fetch Form Settings
    $popupData = json_decode(get_post_meta($popupID, 'popup_data', true));
@@ -112,6 +111,8 @@ function bravepop_form_submission(){
    }
 
    //error_log(wp_json_encode($fieldSettings));
+
+   $userQuizData = bravepop_calculate_quiz_data(isset($formFields) ? $formFields : array(), $formData, $formOptions);
 
    $fieldSettings = apply_filters( 'bravepop_form_element_field_data', $fieldSettings );
 
@@ -520,6 +521,37 @@ function bravepopup_validate_turnstile(){
    wp_die();
 }
 
+
+function bravepop_calculate_quiz_data($formFields, $formData, $formOptions){
+   $quiz = (object) array('userScore'=> 0, 'userCorrect'=> 0, 'availableScore'=> 0, 'totalQuestions'=> 0);
+   $quiz->scoring = isset($formOptions->scoring) && in_array($formOptions->scoring, array('points', 'answer'), true) ? $formOptions->scoring : 'points';
+   if(empty($formOptions->type) || $formOptions->type !== 'quiz' || !is_array($formFields)){ return $quiz; }
+   $formData = (array)$formData;
+
+   foreach ($formFields as $field) {
+      if(!isset($field->id) || empty($field->options) || !is_array($field->options)){ continue; }
+      $quiz->totalQuestions++;
+      $fieldType = isset($field->type) ? $field->type : '';
+      $value = isset($formData[$field->id]) ? $formData[$field->id] : null;
+      //Mirrors the client side logic in brave.js (brave_get_field_vals): the last matched option is used.
+      $isMulti = $fieldType === 'checkbox' || (in_array($fieldType, array('select', 'image'), true) && !empty($field->multi));
+      $topScore = 0; $selected = false;
+      foreach ($field->options as $opt) {
+         $optScore = isset($opt->score) ? intval($opt->score) : 0;
+         $optValue = isset($opt->value) ? (string)$opt->value : '';
+         if($optScore > $topScore){ $topScore = $optScore; }
+         if($isMulti && is_array($value) && in_array($optValue, $value, true)){ $selected = $opt; }
+         if(in_array($fieldType, array('radio', 'buttons'), true) && is_string($value) && $value === $optValue){ $selected = $opt; }
+      }
+      $quiz->availableScore += $topScore;
+      if($selected){
+         $quiz->userScore += isset($selected->score) ? intval($selected->score) : 0;
+         if(!empty($selected->correct)){ $quiz->userCorrect++; }
+      }
+   }
+
+   return $quiz;
+}
 
 function bravepop_replace_emailShortcodes($message, $fieldValues, $userQuizData=null, $encode=false){
    $finalMessage = $message;

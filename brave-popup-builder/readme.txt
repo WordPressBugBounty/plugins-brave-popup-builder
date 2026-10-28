@@ -2,8 +2,8 @@
 Contributors: getbrave
 Tags: popup, wordpress popup, popups, woocommerce popup, lead generation
 Requires at least: 5.2
-Tested up to: 7.1
-Stable tag: 0.8.8
+Tested up to: 7.1.3
+Stable tag: 0.8.9
 Requires PHP: 7.2.24
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -118,6 +118,12 @@ The PRO version lets you create unlimited steps that you can link to each other 
 
 
 == Changelog ==
+= 0.8.9 - 28 Oct 2026. =
+* Fixed: resolves inaccessible popup close button for keyboard and screen reader users.
+* Fixed: Resolves unauthenticated shortcode execution via quiz score data.
+* Fixed: Resolves a PHP warning.
+
+
 = 0.8.8 - 26 Aug 2026. =
 * Fixed: Resolves arbitary code execution via form UTM.
 

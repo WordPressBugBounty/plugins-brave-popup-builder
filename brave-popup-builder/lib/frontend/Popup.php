@@ -588,14 +588,16 @@ if ( ! class_exists( 'BravePop_Popup' ) ) {
          $closeDelay = !empty($stepSettings->closeButtonDelay) && !empty($stepSettings->closeButtonDelayDuration) ? $stepSettings->closeButtonDelayDuration * 1000 : false;
          $closeDelayHide = $closeDelay ? 'style="display:none;"' : '';
 
-         $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect x="0" fill="none" width="20" height="20"/><g><path d="M14.95 6.46L11.41 10l3.54 3.54-1.41 1.41L10 11.42l-3.53 3.53-1.42-1.42L8.58 10 5.05 6.47l1.42-1.42L10 8.58l3.54-3.53z"/></g></svg>';
+         $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="0" fill="none" width="20" height="20"/><g><path d="M14.95 6.46L11.41 10l3.54 3.54-1.41 1.41L10 11.42l-3.53 3.53-1.42-1.42L8.58 10 5.05 6.47l1.42-1.42L10 8.58l3.54-3.53z"/></g></svg>';
          if(isset($stepSettings->closeButton) && $stepSettings->closeButton === 'back_icon'){
-            $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M18 9v2H6l4 4l-1 2l-7-7l7-7l1 2l-4 4h12z" width="20" height="20" /></svg>';
+            $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M18 9v2H6l4 4l-1 2l-7-7l7-7l1 2l-4 4h12z" width="20" height="20" /></svg>';
          }
          if(isset($stepSettings->closeButton) && $stepSettings->closeButton === 'forward_icon'){
-            $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M2 11V9h12l-4-4l1-2l7 7l-7 7l-1-2l4-4H2z" width="20" height="20" /></svg>';
+            $closeIconSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 11V9h12l-4-4l1-2l7 7l-7 7l-1-2l4-4H2z" width="20" height="20" /></svg>';
          }
-         $closeText = isset($stepSettings->closeButton)  &&  $stepSettings->closeButton === 'text' ? '<span class="brave_popup__close__customtext">'.$closeButtonText.'</span>' : $closeIconSVG;
+         $isTextClose = isset($stepSettings->closeButton) && $stepSettings->closeButton === 'text';
+         $closeText = $isTextClose ? '<span class="brave_popup__close__customtext">'.$closeButtonText.'</span>' : $closeIconSVG;
+         $closeLabel = $isTextClose ? '' : ' aria-label="'.esc_attr__('Close', 'bravepop').'"';
          $closeFunction = 'brave_close_popup(\''.$this->popupID.'\', '.$stepIndex.', '.$closeStep.')';
 
          $closeProgress = $closeDelay ? '<div class="brave_popup__close__progress-circle" data-duration="'.($closeDelay).'">
@@ -605,7 +607,7 @@ if ( ! class_exists( 'BravePop_Popup' ) ) {
                               </svg>
                            </div>' : '';
          return '<div class="brave_popup__close '.$closeposition.' '.$closeButtonType.'">
-                  <div class="brave_popup__close__button" '.$closeDelayHide.' onclick="'.$closeFunction.'" onkeypress="if(event.key == \'Enter\') { '.$closeFunction.' }">'.$closeText.'</div>
+                  <button type="button" class="brave_popup__close__button" '.$closeDelayHide.$closeLabel.' onclick="'.$closeFunction.'">'.$closeText.'</button>
                   '.$closeProgress.
                '</div>';
          

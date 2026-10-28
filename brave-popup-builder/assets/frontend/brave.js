@@ -492,7 +492,7 @@ function brave_submit_form(event, settings, supressErrors=false){
    });
    brave_display_form_error(formErrors);
 
-   var finalFieldsData = {}; var quizData = {}; var emailFields = []; var quizScore = 0; var availableScore = 0; var quizCorrect = 0;
+   var finalFieldsData = {}; var emailFields = []; var quizScore = 0; var availableScore = 0; var quizCorrect = 0;
    Object.keys(fieldsData).forEach(function(fieldID){  
       if(fieldsData[fieldID]) {  finalFieldsData[fieldID] = fieldsData[fieldID].value; }
       if(fieldsData[fieldID] && fieldsData[fieldID].validation === 'name' && Array.isArray(fieldsData[fieldID].value)) { 
@@ -511,7 +511,6 @@ function brave_submit_form(event, settings, supressErrors=false){
       brave_popup_formData[settings.formID].totalScore = quizScore;
       brave_popup_formData[settings.formID].totalCorrect = quizCorrect;
       brave_popup_formData[settings.formID].availableScore = availableScore;
-      quizData = {availableScore: availableScore, userScore: quizScore, userCorrect: quizCorrect, totalQuestions: settings.totalQuestions, scoring: settings.quizScoring}
    }
 
    console.log('finalFieldsData: ', quizScore, quizCorrect, fieldsData);
@@ -524,7 +523,7 @@ function brave_submit_form(event, settings, supressErrors=false){
       //console.log('NO ERRORS Sending to Backend!');
       //SEND Data
       if(!security || !ajaxurl) { return console.log('Security Failed or Ajax URL Missing!!!!', security, ajaxurl); }
-      var finalData = { formData: JSON.stringify(finalFieldsData), popupID: settings.popupID, formID: settings.formID, stepID: settings.stepID, quizData: JSON.stringify(quizData), cookieConditions:"", device: settings.device, userDevice: brave_currentDevice, pageURL: window.location, security: security, action: 'bravepop_form_submission' };
+      var finalData = { formData: JSON.stringify(finalFieldsData), popupID: settings.popupID, formID: settings.formID, stepID: settings.stepID, cookieConditions:"", device: settings.device, userDevice: brave_currentDevice, pageURL: window.location, security: security, action: 'bravepop_form_submission' };
       var brave_form = document.getElementById('brave_form_'+settings.formID);
       var brave_login_loader = document.getElementById('brave_form_loading_'+settings.formID);
       if(brave_login_loader){  brave_login_loader.classList.add('brave_form_loading--show'); }
@@ -1540,8 +1539,6 @@ function brave_open_popup(popupID, step=0){
    if(!selectedStep){ return;}
 
    var focusableElm = selectedStep.querySelector('.brave_popup--popup .brave_popupMargin__wrap');
-   var closableFocus = selectedStep.querySelector('.brave_popup--popup .brave_popup__close');  
-   if(closableFocus){   closableFocus.tabIndex = 0;  }
    if(focusableElm){ focusableElm.tabIndex = 0; setTimeout(() => {   focusableElm.focus();   }, 200);  }
    
    if(selectedStep){

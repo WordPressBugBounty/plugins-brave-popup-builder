@@ -346,7 +346,7 @@ function bravepop_get_current_pageInfo(){
        $currentPageType = 'tag';
    } elseif ( $wp_query->is_tax ) {
        $currentPageType = 'tax';
-       if($wp_query->queried_object->taxonomy){
+       if(!empty($wp_query->queried_object->taxonomy)){
          $currentSingleType = $wp_query->queried_object->taxonomy;
        }
        if(isset($wp_query->queried_object->term_id)){
