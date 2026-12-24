@@ -39,6 +39,7 @@ function bravepop_enqueue_front_scripts() {
          'pass_reset_success' => __( 'Please check your Email for the Password reset link.', 'bravepop' ),
          'customFonts'=>  $customFonts,
          'disableGoogleFonts' => $disableGoogleFonts,
+         'consentApi' => function_exists('wp_has_consent') ? 'true' : 'false',
       );
       wp_localize_script( 'bravepop_front_js', 'bravepop_global', $verbs );
       wp_enqueue_script('bravepop_front_js');

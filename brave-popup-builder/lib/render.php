@@ -524,31 +524,15 @@ function bravepop_ajax_load_popup_content(){
    if(!isset($_POST['popupID']) || !isset($_POST['security']) || !isset($_POST['type'])){ wp_die(); }
    check_ajax_referer('brave-ajax-nonce', 'security');
 
-   $popupID = intval($_POST['popupID']);
+   $popupID = absint($_POST['popupID']);
    $popup = get_post($popupID);
-   
+
    if (!$popup) {
       wp_die('Popup not found');
    }
- 
-   $effective_status = $popup->post_status;
-   
-   // Check if this is a scheduled popup
-   if ($popup->post_status === 'draft') {
-      $post_schedule = json_decode(get_post_meta($popupID, 'popup_schedule', true));
-      if (!empty($post_schedule->active) && !empty($post_schedule->type)) {
-         if (($post_schedule->type === 'days' && !empty($post_schedule->days) && count($post_schedule->days) > 0) || 
-             ($post_schedule->type === 'dates' && !empty($post_schedule->dates) && count($post_schedule->dates) > 0)) {
-            $effective_status = 'scheduled';
-         }
-      }
-   }
-   
-   // Allow access only for published or scheduled popups
-   if ($effective_status !== 'publish' && $effective_status !== 'scheduled') {
-      if (!current_user_can('manage_options')) {
-         wp_die('Access denied');
-      }
+
+   if (!bravepop_popup_is_public($popupID) && !current_user_can('manage_options')) {
+      wp_die('Access denied');
    }
 
    $Popup = new BravePop_Popup($popupID, sanitize_text_field($_POST['type']));

@@ -3,6 +3,33 @@ var brave_isTab = window.matchMedia("screen and (max-width: 1200px) and (min-wid
 var brave_currentDevice = brave_isMobile ? 'mobile' : 'desktop';
 var brave_back_pressed = 0;
 
+var brave_consent_pending = [];
+var brave_page_visited_limit = 200;
+
+// Without the WP Consent API, consent is assumed.
+function brave_has_consent(category){
+   if(typeof wp_has_consent === 'function'){ return wp_has_consent(category); }
+   return !(typeof bravepop_global !== 'undefined' && bravepop_global.consentApi === 'true');
+}
+
+function brave_storage_set(key, value, storage){
+   if(!brave_has_consent('preferences')){ return; }
+   (storage || localStorage).setItem(key, value);
+}
+
+function brave_when_consent(category, callback){
+   if(brave_has_consent(category)){ return callback(); }
+   brave_consent_pending.push({ category: category, callback: callback });
+}
+
+document.addEventListener('wp_listen_for_consent_change', function(){
+   brave_consent_pending = brave_consent_pending.filter(function(item){
+      if(!brave_has_consent(item.category)){ return true; }
+      item.callback();
+      return false;
+   });
+});
+
 function brave_number_padding(num) {  if(num){ var theNum = parseInt(num, 10); return theNum < 10 ? parseInt("0"+theNum, 10) : theNum } }
 
 function brave_change_slide(elementID, goto, slideWidth){
@@ -564,7 +591,7 @@ function brave_submit_form(event, settings, supressErrors=false){
                return brave_lightbox_open(null, 'html', response.subscriptionError)
             }
 
-            localStorage.setItem('brave_popup_'+settings.popupID+'_formsubmitted', true);
+            brave_storage_set('brave_popup_'+settings.popupID+'_formsubmitted', true);
    
             var braveFormSubmitEvent = new CustomEvent('brave_form_submitted', { detail: {popupId: parseInt(settings.popupID, 10), formId: settings.formID, formData: JSON.stringify(finalFieldsData)} });
             document.dispatchEvent(braveFormSubmitEvent);
@@ -602,7 +629,7 @@ function brave_submit_form(event, settings, supressErrors=false){
             //Save Field Value as Cookie
             Object.keys(fieldsData).forEach(function(fieldID){  
                var fieldVal = Array.isArray(fieldsData[fieldID].value) ? fieldsData[fieldID].value.join(',') : fieldsData[fieldID].value;
-               if(fieldVal && fieldsData[fieldID] && fieldsData[fieldID].save_cookie){ localStorage.setItem(fieldsData[fieldID].save_cookie, fieldVal)}
+               if(fieldVal && fieldsData[fieldID] && fieldsData[fieldID].save_cookie){ brave_storage_set(fieldsData[fieldID].save_cookie, fieldVal)}
             });
    
             //Show Content
@@ -1176,7 +1203,7 @@ function brave_init_popup(popupID, popupData ){
       var viewCountLimit = parseInt(popupData.settings.filters.pagecount, 10);
       var current_page_view_data = localStorage.getItem('brave_page_visited'); 
       current_page_view_data = current_page_view_data ? JSON.parse(current_page_view_data) : [];
-      if(popupData.settings.filters.pages_count_filter && popupData.settings.filters.pagecount && current_page_view_data && (current_page_view_data.length < viewCountLimit)){
+      if(popupData.settings.filters.pages_count_filter && popupData.settings.filters.pagecount && current_page_view_data && (brave_visited_page_count(current_page_view_data) < viewCountLimit)){
          return console.log('Visitor did not view enough pages to show the popup! Hiding..');
       }
       //Do not Load if Visitor Did Not View selected pages before
@@ -1471,18 +1498,18 @@ function brave_open_popup(popupID, step=0){
    }
    //Set Popup Viewed Cookie
    var currentPopupStat = localStorage.getItem('brave_popup_'+popupID+'_viewed');
-   localStorage.setItem('brave_popup_'+popupID+'_viewed', currentPopupStat ? parseInt(currentPopupStat, 10) + 1 : 1);
+   brave_storage_set('brave_popup_'+popupID+'_viewed', currentPopupStat ? parseInt(currentPopupStat, 10) + 1 : 1);
    var popupRepeat =popupData.settings && popupData.settings.frequency && popupData.settings.frequency.repeat
    var popupRepeatCountType = popupData.settings && popupData.settings.frequency && popupData.settings.frequency.repeatCountType || 'lifetime';
    if(popupRepeat && popupRepeatCountType !== 'lifetime'){
       var theViewStat = localStorage.getItem('brave_popup_'+popupID+'_view_stat'); theViewStat = theViewStat ? JSON.parse(theViewStat) : [];
       theViewStat.push(new Date().getTime());      
-      localStorage.setItem('brave_popup_'+popupID+'_view_stat', JSON.stringify(theViewStat));
+      brave_storage_set('brave_popup_'+popupID+'_view_stat', JSON.stringify(theViewStat));
    }
 
    if(popupRepeat && popupRepeatCountType === 'session'){
       var currentSessionPopupViews = sessionStorage.getItem('brave_popup_'+popupID+'_viewed') || 0;
-      sessionStorage.setItem('brave_popup_'+popupID+'_viewed', parseInt(currentSessionPopupViews, 10)+1);
+      brave_storage_set('brave_popup_'+popupID+'_viewed', parseInt(currentSessionPopupViews, 10)+1, sessionStorage);
    }
 
    //Scroll Lock
@@ -1640,7 +1667,7 @@ function brave_open_popup(popupID, step=0){
        }
    }
    if(brave_popup_data[popupID].settings && brave_popup_data[popupID].settings.frequency && brave_popup_data[popupID].settings.frequency.rememberLastStep){
-      localStorage.setItem('brave_popup_'+popupID+'_last_viewed_step', step);
+      brave_storage_set('brave_popup_'+popupID+'_last_viewed_step', step);
    }
 
    // Close Button Delayed Appearance
@@ -1792,7 +1819,7 @@ function brave_close_popup(popupID, step=0, gotoStep=false, updateStat=true){
       if(updateStat){
          var currentPopupCloseStat = localStorage.getItem('brave_popup_'+popupID+'_closed') ? JSON.parse(localStorage.getItem('brave_popup_'+popupID+'_closed')) : {};
          var newCloseStat = {closed: currentPopupCloseStat.closed ? currentPopupCloseStat.closed + 1 : 1, closeTime: new Date().getTime()}
-         localStorage.setItem('brave_popup_'+popupID+'_closed', JSON.stringify(newCloseStat));
+         brave_storage_set('brave_popup_'+popupID+'_closed', JSON.stringify(newCloseStat));
       }
       
       //Set the Popup Open status to False 
@@ -2026,7 +2053,7 @@ function brave_complete_goal(popupID, goalType='view', auto=false, callback=null
             }
          });
       }      
-      localStorage.setItem('brave_popup_'+popupID+'_goal_complete', goalData.goalTime);
+      brave_storage_set('brave_popup_'+popupID+'_goal_complete', goalData.goalTime);
       var braveGoalCompletEvent = new CustomEvent('brave_goal_complete', { detail: {popupId: parseInt(popupID, 10), goalType: goalType} });
       document.dispatchEvent(braveGoalCompletEvent);
       if(brave_popup_data[popupID].settings && brave_popup_data[popupID].settings.notification && brave_popup_data[popupID].settings.notification.analyticsGoal){
@@ -2061,10 +2088,10 @@ function brave_load_fonts(fontArray){
       if(inCustomFontList){ customFonts.push(font); }else{ googleFonts.push(font); }
    })
     if(googleFonts.length > 0 && bravepop_global && bravepop_global.disableGoogleFonts === 'false'){
-      WebFontConfig = {
-         google: { families: googleFonts }
-       };
-       (function() {
+      brave_when_consent('marketing', function() {
+          WebFontConfig = {
+             google: { families: googleFonts }
+          };
           if(!document.getElementById('bravePopu_webfontLoader')){
                var wf = document.createElement('script');
                wf.setAttribute("id", "bravePopu_webfontLoader");
@@ -2074,7 +2101,7 @@ function brave_load_fonts(fontArray){
                var s = document.getElementsByTagName('script')[0];
                s.parentNode.insertBefore(wf, s);
           }
-       })();
+      });
     }
    //  console.log(googleFonts, customFonts);
    //Load Custom Fonts
@@ -2100,20 +2127,29 @@ function brave_is_in_view(elem) {
 };
 
 
+function brave_visited_page_count(visitedPages){
+   return visitedPages.reduce(function(total, page){ return total + (page.count || 1); }, 0);
+}
+
+// One entry per page: the latest visit time and the visit count.
 function brave_save_visitor_pageviews(){
-   //Save Page View Data
-   if(brave_popup_pageInfo.type === 'front' || brave_popup_pageInfo.pageID){
-      var brave_page_visited = localStorage.getItem('brave_page_visited'); var currentPageType = 'page';
-      if(brave_popup_pageInfo.type === 'front'){ currentPageType = 'front'; } 
-      var brave_page_visited_new = {type: brave_popup_pageInfo.type === 'front'? 'front' :(brave_popup_pageInfo.singleType || brave_popup_pageInfo.type), PID: brave_popup_pageInfo.pageID, time: new Date().getTime() };
-      if(brave_page_visited){
-         var brave_page_visited_newData = JSON.parse(brave_page_visited);
-         brave_page_visited_newData.push(brave_page_visited_new);
-         localStorage.setItem('brave_page_visited', JSON.stringify(brave_page_visited_newData));
-      }else{
-         localStorage.setItem('brave_page_visited', JSON.stringify([brave_page_visited_new]));
-      }
+   if(brave_popup_pageInfo.type !== 'front' && !brave_popup_pageInfo.pageID){ return; }
+   var pageType = brave_popup_pageInfo.type === 'front' ? 'front' : (brave_popup_pageInfo.singleType || brave_popup_pageInfo.type);
+   var pageID = brave_popup_pageInfo.pageID;
+   var storedPages = localStorage.getItem('brave_page_visited');
+   var visitedPages = storedPages ? JSON.parse(storedPages) : [];
+   var pageCount = 1;
+   visitedPages = visitedPages.filter(function(page){
+      if(page.PID === pageID && page.type === pageType){ pageCount += (page.count || 1); return false; }
+      return true;
+   });
+   visitedPages.push({ type: pageType, PID: pageID, time: new Date().getTime(), count: pageCount });
+   // Keep the total count when the oldest entries are removed.
+   while(visitedPages.length > brave_page_visited_limit){
+      var removedPage = visitedPages.shift();
+      visitedPages[0].count = (visitedPages[0].count || 1) + (removedPage.count || 1);
    }
+   brave_storage_set('brave_page_visited', JSON.stringify(visitedPages));
 }
 
 function brave_add_to_cart(elementID){
@@ -2323,7 +2359,7 @@ function brave_after_page_load(){
          }
       })
    });
-   brave_save_visitor_pageviews();
+   brave_when_consent('preferences', brave_save_visitor_pageviews);
    brave_load_fonts(allBraveFonts);
    brave_click_open_popups();
    //brave_replace_dynamic_text_cookie();

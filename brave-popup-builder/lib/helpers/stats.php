@@ -6,6 +6,7 @@ add_action('wp_ajax_nopriv_bravepop_ajax_popup_viewed', 'bravepop_ajax_popup_vie
 function bravepop_ajax_popup_viewed(){
    if(!isset($_POST['popupID']) || !isset($_POST['security'])){ wp_die(); }
    check_ajax_referer('brave-ajax-nonce', 'security');
+   if(!bravepop_popup_is_public(absint($_POST['popupID'])) && !current_user_can('manage_options')){ wp_die(); }
 
    $goalIsFirstView = isset($_POST['goalIsFirstView']) && sanitize_text_field($_POST['goalIsFirstView']) == 'true' ? true : false;
    $pageURL = isset($_POST['pageURL']) ? esc_url_raw(wp_unslash($_POST['pageURL'])) : get_site_url();
@@ -64,7 +65,8 @@ function bravepop_ajax_popup_complete_goal(){
    // error_log(wp_json_encode($_REQUEST));
    check_ajax_referer('brave-ajax-nonce', 'security');
 
-   $popupID = sanitize_text_field(wp_unslash($_POST['popupID']));
+   $popupID = absint(wp_unslash($_POST['popupID']));
+   if(!bravepop_popup_is_public($popupID) && !current_user_can('manage_options')){ wp_die(); }
    $goalType = isset($_POST['goalType']) ? sanitize_text_field(wp_unslash($_POST['goalType'])) : '';
    $views = isset($_POST['views']) ? sanitize_text_field(wp_unslash($_POST['views'])) : 1;
    $goalTime = isset($_POST['goalTime']) ? sanitize_text_field(wp_unslash($_POST['goalTime'])) : time();

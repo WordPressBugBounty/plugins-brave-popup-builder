@@ -151,6 +151,22 @@ function bravepop_should_lazyload(){
    return $disableLazy === 'true' ? false : true;
 }
 
+//Published popups, or draft popups with an active schedule.
+function bravepop_popup_is_public($popupID){
+   $popup = get_post(absint($popupID));
+   if(!$popup || $popup->post_type !== 'popup'){ return false; }
+   if($popup->post_status === 'publish'){ return true; }
+   if($popup->post_status === 'draft'){
+      $schedule = json_decode(get_post_meta($popup->ID, 'popup_schedule', true));
+      if(!empty($schedule->active) && !empty($schedule->type)){
+         if(($schedule->type === 'days' && !empty($schedule->days)) || ($schedule->type === 'dates' && !empty($schedule->dates))){
+            return true;
+         }
+      }
+   }
+   return false;
+}
+
 
 include __DIR__ . '/login.php';
 include __DIR__ . '/notifications.php';

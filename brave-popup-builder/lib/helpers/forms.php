@@ -16,7 +16,11 @@ function bravepop_form_submission(){
 
 
    // Nonce is checked, get the POST data and sign user on
-   $popupID = sanitize_text_field(wp_unslash($_POST['popupID']));
+   $popupID = absint(wp_unslash($_POST['popupID']));
+   if(!bravepop_popup_is_public($popupID) && !current_user_can('manage_options')){
+      print_r(wp_json_encode(array('sent'=>false, 'message'=>__('Error Sending! Please reload the page and try again.', 'bravepop'))));
+      wp_die();
+   }
    $popupStep = sanitize_text_field(wp_unslash($_POST['stepID']));
    $popupDevice = sanitize_text_field(wp_unslash($_POST['device']));
    $userDevice = isset($_POST['userDevice']) ? sanitize_text_field(($_POST['userDevice'])) : '';

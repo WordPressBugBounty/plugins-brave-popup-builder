@@ -44,6 +44,7 @@ function brave_set_user_geo_location(){
 // Enqueue JS and CSS
 include __DIR__ . '/lib/helpers/helpers.php';
 include __DIR__ . '/lib/enqueue-scripts.php';
+include __DIR__ . '/lib/privacy.php';
 
 // Register Post types
 include __DIR__ . '/lib/post-type_popup.php';
